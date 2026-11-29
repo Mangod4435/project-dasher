@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://1h0mlyb20bnk"]
 
-[ext_resource type="Script" uid="uid://dytk01u6otkag" path="res://Scripts/NotesSpawner.gd" id="1_ybmw1"]
-[ext_resource type="Script" uid="uid://207o8uwi2bdt" path="res://Scripts/ScoreDisplay.gd" id="2_321ql"]
+[ext_resource type="Script" uid="uid://ci3w5kmd6mg6b" path="res://Scripts/NotesSpawner.cs" id="1_ybmw1"]
+[ext_resource type="Script" uid="uid://c16rvo2suuems" path="res://Scripts/ScoreDisplay.cs" id="2_321ql"]
 [ext_resource type="Texture2D" uid="uid://bkuuvk3g5e0pi" path="res://Sprites/PlaceHolder.png" id="3_d4f28"]
-[ext_resource type="Script" uid="uid://bjm70e6gggkbq" path="res://Scripts/SoundLoader.gd" id="6_d4f28"]
+[ext_resource type="Script" uid="uid://cmmwgo8xh0e78" path="res://Scripts/SoundLoader.cs" id="6_d4f28"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_8f2k4"]
 font_size = 29
