@@ -17,8 +17,8 @@ config/icon="uid://c6ca137358r8"
 
 [autoload]
 
-ScoreManager="*uid://cbbr63wqae8nc"
-InputState="*uid://bj5n337styqjr"
+ScoreManager="*res://Scripts/ScoreAndRating.cs"
+InputState="*res://Scripts/InputState.cs"
 
 [display]
 
