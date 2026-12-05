@@ -1,77 +1,123 @@
 using System.Collections.Generic;
-using System.Linq;
+using System.Globalization;
 using Godot;
-using Godot.Collections;
 
 public partial class Parsing : RefCounted
 {
-	Godot.Collections.Dictionary<string, Variant> currentChart = new Godot.Collections.Dictionary<string, Variant>();
 	public Variant parse(string path)
 	{
-		string[][] chart_plain_text = [];
-		var chart_file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+		if (!FileAccess.FileExists(path))
+		{
+			GD.PrintErr($"Chart file does not exist: {path}");
+			return EmptyChart();
+		}
 
-		foreach (string i in chart_file.GetAsText().Split(["\n"], System.StringSplitOptions.None))
-		{ int j = 0; chart_plain_text[j] = tokenizer(i); j++; }
+		using var chart_file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+		if (chart_file == null)
+		{
+			GD.PrintErr($"Failed to open chart file: {path} (error {FileAccess.GetOpenError()})");
+			return EmptyChart();
+		}
 
-		var chart_dicted = get_chart_dict(chart_plain_text);
-		return chart_dicted;
+		var chart_plain_text = new List<string[]>();
+		foreach (string line in chart_file.GetAsText().Split('\n'))
+			chart_plain_text.Add(tokenizer(line.TrimEnd('\r')));
+
+		return get_chart_dict(chart_plain_text);
 	}
 
 	public string[] tokenizer(string input)
 	{
-		var inQuote = false;
 		var currentToken = "";
-		var tokens = new Array<string>();
+		var tokens = new List<string>();
+
 		foreach (char c in input)
 		{
-			if (c == '"') inQuote = !inQuote;
-			else if (c == ' ' && !inQuote)
+			if (c == ' ')
 			{
-				tokens.Append(currentToken);
+				if (currentToken.Length > 0) tokens.Add(currentToken);
 				currentToken = "";
 			}
-			else currentToken += c;
+			else
+			{
+				currentToken += c;
+			}
 		}
+
+		if (currentToken.Length > 0) tokens.Add(currentToken);
 
 		return tokens.ToArray();
 	}
 
-	private Variant get_chart_dict(string[][] strings)
+	private static Godot.Collections.Dictionary<Variant, Variant> EmptyChart() =>
+		new Godot.Collections.Dictionary<Variant, Variant>();
+
+	private Variant get_chart_dict(List<string[]> strings)
 	{
 		string name = "";
-		int tempo = 0;
-		float delay = 0;
+		float tempo = 0f;
+		float delay = 0f;
 		string mus_path = "";
-		Array<float[]> note = [];
+		var note = new Godot.Collections.Array<float[]>();
 		bool in_note_block = false;
 
 		foreach (string[] str in strings)
 		{
-			if (str[0] == "/note") in_note_block = false;
+			if (str.Length == 0) continue;
+
+			if (str[0] == "/note")
+			{
+				in_note_block = false;
+				continue;
+			}
 
 			if (in_note_block)
 			{
-				// tempo type is WIP
-				List<float> currentNote = [];
-				currentNote[0] = float.Parse(str[0]); // type which 0 => normal note 1 => tempo change.
-				if (2 < str.Length) currentNote[1] = float.Parse(str[1]); // param 1 which is **start beat** of normal note and **target bpm**  of tempo change.
-				if (3 < str.Length) currentNote[2] = float.Parse(str[2]); // param 2 which is **y pos**      of normal note and **change time** of tempo change.
-				if (4 < str.Length) currentNote[3] = float.Parse(str[3]); // param 3 which is **end time**   of normal note.
-				note.Append([.. currentNote]);
+				var currentNote = new List<float>(4);
+				bool valid = true;
+
+				for (int k = 0; k < str.Length && k < 4; k++)
+				{
+					if (!float.TryParse(str[k], NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+					{
+						GD.PrintErr($"Invalid note value: '{str[k]}'");
+						valid = false;
+						break;
+					}
+					currentNote.Add(value);
+				}
+
+				if (valid && currentNote.Count > 0) note.Add(currentNote.ToArray());
+				continue;
 			}
 
 			switch (str[0])
 			{
-				// normal section
-				case "name": name = string.Join(" ", str[1..]); break;
-				case "tempo": tempo = int.Parse(str[1]); break;
-				case "delay": delay = float.Parse(str[1]); break;
-				case "music": mus_path = string.Join(" ", str[1..]); break;
-				case "note": in_note_block = true; break;
+				case "name":
+					name = string.Join(" ", str[1..]);
+					break;
+				case "tempo":
+					if (str.Length >= 2 && float.TryParse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float t))
+						tempo = t;
+					else
+						GD.PrintErr("tempo: invalid or missing value");
+					break;
+				case "delay":
+					if (str.Length >= 2 && float.TryParse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float d))
+						delay = d;
+					else
+						GD.PrintErr("delay: invalid or missing value");
+					break;
+				case "music":
+					mus_path = string.Join(" ", str[1..]);
+					break;
+				case "note":
+					in_note_block = true;
+					break;
 			}
 		}
-		Godot.Collections.Dictionary<Variant, Variant> chart = [];
+
+		var chart = new Godot.Collections.Dictionary<Variant, Variant>();
 		chart["name"] = name;
 		chart["tempo"] = tempo;
 		chart["delay"] = delay;
