@@ -4,7 +4,7 @@ using Godot;
 
 public partial class Parsing : RefCounted
 {
-	public Variant parse(string path)
+	public static Variant parse(string path)
 	{
 		if (!FileAccess.FileExists(path))
 		{
@@ -26,7 +26,7 @@ public partial class Parsing : RefCounted
 		return get_chart_dict(chart_plain_text);
 	}
 
-	public string[] tokenizer(string input)
+	public static string[] tokenizer(string input)
 	{
 		var currentToken = "";
 		var tokens = new List<string>();
@@ -52,7 +52,7 @@ public partial class Parsing : RefCounted
 	private static Godot.Collections.Dictionary<Variant, Variant> EmptyChart() =>
 		new Godot.Collections.Dictionary<Variant, Variant>();
 
-	private Variant get_chart_dict(List<string[]> strings)
+	private static Variant get_chart_dict(List<string[]> strings)
 	{
 		string name = "";
 		float tempo = 0f;
