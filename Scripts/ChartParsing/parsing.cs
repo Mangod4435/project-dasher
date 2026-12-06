@@ -73,21 +73,10 @@ public partial class Parsing : RefCounted
 
 			if (in_note_block)
 			{
-				var currentNote = new List<float>(4);
-				bool valid = true;
-
-				for (int k = 0; k < str.Length && k < 4; k++)
-				{
-					if (!float.TryParse(str[k], NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
-					{
-						GD.PrintErr($"Invalid note value: '{str[k]}'");
-						valid = false;
-						break;
-					}
-					currentNote.Add(value);
-				}
-
-				if (valid && currentNote.Count > 0) note.Add(currentNote.ToArray());
+				var currentNote = new List<float>(str.Length);
+				foreach (string token in str)
+					currentNote.Add(float.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture));
+				note.Add(currentNote.ToArray());
 				continue;
 			}
 
@@ -97,16 +86,10 @@ public partial class Parsing : RefCounted
 					name = string.Join(" ", str[1..]);
 					break;
 				case "tempo":
-					if (str.Length >= 2 && float.TryParse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float t))
-						tempo = t;
-					else
-						GD.PrintErr("tempo: invalid or missing value");
+					tempo = float.Parse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture);
 					break;
 				case "delay":
-					if (str.Length >= 2 && float.TryParse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float d))
-						delay = d;
-					else
-						GD.PrintErr("delay: invalid or missing value");
+					delay = float.Parse(str[1], NumberStyles.Float, CultureInfo.InvariantCulture);
 					break;
 				case "music":
 					mus_path = string.Join(" ", str[1..]);
@@ -121,8 +104,8 @@ public partial class Parsing : RefCounted
 		chart["name"] = name;
 		chart["tempo"] = tempo;
 		chart["delay"] = delay;
-		chart["path"] = mus_path;
-		chart["note"] = note;
+		chart["music"] = mus_path;
+		chart["notes"] = note;
 		return chart;
 	}
 }

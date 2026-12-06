@@ -1,0 +1,8 @@
+name placeholder
+tempo 140
+delay 1.83
+music res://Music/BIG-SHOT-DELTARUNE.mp3
+note
+1 5 2 3
+1 6 1 3
+/note

@@ -1,18 +1,19 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using Godot.Collections;
 
 public partial class NotesSpawner : Node2D
 {
 	[Export]
-	public string ThisChartPath = "res://Charts/ChartTest.json";
+	public string ThisChartPath = "res://Charts/ChartTest.chart";
 
 	public Dictionary Chart { get; private set; }
-
-	private float _oneBeat;
+	private float delay;
+	private float oneBeat;
 
 	public override void _Ready()
 	{
-		Chart = (Dictionary)Parsing.parse("");
+		Chart = (Dictionary)Parsing.parse(ThisChartPath);
 		if (Chart == null)
 		{
 			GD.Print($"NotesSpawner: failed to load chart '{ThisChartPath}'");
@@ -21,37 +22,37 @@ public partial class NotesSpawner : Node2D
 
 		float tempo = Chart.ContainsKey("tempo") ? Chart["tempo"].AsSingle() : 120f;
 		if (tempo <= 0f) tempo = 120f;
-		_oneBeat = 600f / tempo;
+		oneBeat = 600f / tempo;
+		delay = (float)Chart["delay"] * 1000;
 
 		var notes = Chart["notes"].AsGodotArray();
 		var noteScene = GD.Load<PackedScene>("res://Scenes/Note.tscn");
 		int noteId = 0;
 
-		foreach (var noteVariant in notes)
+		foreach (float[] note in notes)
 		{
-			noteId++;
-			var note = noteVariant.AsGodotDictionary();
-			var templ = (Node2D)noteScene.Instantiate();
-
-			string species = note.ContainsKey("species") ? note["species"].AsString() : "";
-			if (species == "Norm")
+			if (note.Length < 2)
 			{
-				bool hasEnd = note.ContainsKey("end");
-				float end = hasEnd ? note["end"].AsSingle() : 0f;
-				if (!hasEnd || end == 0f)
-				{
-					SetupTap(templ, noteId);
-				}
-				else
-				{
-					SetupHold(templ, end, noteId);
-				}
+				GD.PrintErr($"NotesSpawner: skipping malformed note (expected at least 2 values, got {note.Length})");
+				continue;
 			}
 
-			float beat = note.ContainsKey("beat") ? note["beat"].AsSingle() : 0f;
-			var outputPos = new Vector2(_oneBeat * beat * 100f, 0f);
+			var templ = (Node2D)noteScene.Instantiate();
 
-			int y = note.ContainsKey("y") ? note["y"].AsInt32() : 0;
+			float species = note[0];
+			if (species == 1)
+			{
+				float end = note.Length > 3 ? note[3] : 0f;
+				if (end == 0)
+					SetupTap(templ, noteId);
+				else
+					SetupHold(templ, end, noteId);
+			}
+
+			float beat = note[1];
+			var outputPos = new Vector2((oneBeat * beat * 100f) + delay, 0f);
+
+			int y = note.Length > 2 ? (int)note[2] : 0;
 			switch (y)
 			{
 				case 0: outputPos.Y = 360f; break;
@@ -61,6 +62,7 @@ public partial class NotesSpawner : Node2D
 
 			templ.Position = outputPos;
 			AddChild(templ);
+			noteId++;
 		}
 	}
 
@@ -93,7 +95,7 @@ public partial class NotesSpawner : Node2D
 			var tailSprite = tail.GetNodeOrNull<Node2D>("Tail");
 			var tailCol = tail.GetNodeOrNull<CollisionShape2D>("TailCollision");
 
-			float lengthPx = _oneBeat * endBeats * 100f;
+			float lengthPx = oneBeat * endBeats * 100f;
 
 			tail.Position = new Vector2(lengthPx, 0f);
 
