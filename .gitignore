@@ -6,3 +6,7 @@
 .vscode/*
 .idea/*
 .DS_Store
+
+# syncthing ignores
+.stignore
+.stfolder/*
